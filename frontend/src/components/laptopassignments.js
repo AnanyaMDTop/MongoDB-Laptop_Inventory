@@ -1,18 +1,20 @@
+// LaptopAssignments.jsx
+
 import React, { useEffect, useState } from "react";
 import api from "../api/api";
 
 export default function LaptopAssignments() {
   const [list, setList] = useState([]);
   const [form, setForm] = useState({
-    laptop_id: "",
-    employee_id: "",
+    serial_no: "",
+    employee_name: "",
     assigned_date: "",
-    returned_date: ""
+    returned_date: "",
   });
 
   const load = async () => {
     try {
-      const res = await api.get("/laptopAssignments");
+      const res = await api.get("/laptopassignments");
       setList(res.data);
     } catch (err) {
       console.error(err);
@@ -20,23 +22,37 @@ export default function LaptopAssignments() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const submit = async () => {
     try {
-      await api.post("/laptopAssignments", form);
-      setForm({ laptop_id: "", employee_id: "", assigned_date: "", returned_date: "" });
+      await api.post("/laptopassignments", form);
+
+      setForm({
+        serial_no: "",
+        employee_name: "",
+        assigned_date: "",
+        returned_date: "",
+      });
+
       load();
     } catch (err) {
       console.error(err);
-      alert("Error adding assignment");
+
+      const message =
+        err.response?.data?.message || "Error adding assignment";
+
+      alert(message);
     }
   };
 
   const remove = async (id) => {
     if (!window.confirm("Delete this assignment?")) return;
+
     try {
-      await api.delete(`/laptopAssignments/${id}`);
+      await api.delete(`/laptopassignments/${id}`);
       load();
     } catch (err) {
       console.error(err);
@@ -51,55 +67,78 @@ export default function LaptopAssignments() {
       <div style={{ marginBottom: 12 }}>
         <div className="form-row">
           <input
-            placeholder="Laptop ID"
+            placeholder="Laptop Serial No"
             className="small-input"
-            value={form.laptop_id}
-            onChange={e => setForm({ ...form, laptop_id: e.target.value })}
+            value={form.serial_no}
+            onChange={(e) =>
+              setForm({ ...form, serial_no: e.target.value })
+            }
           />
+
           <input
-            placeholder="Employee ID"
+            placeholder="Employee Name"
             className="small-input"
-            value={form.employee_id}
-            onChange={e => setForm({ ...form, employee_id: e.target.value })}
+            value={form.employee_name}
+            onChange={(e) =>
+              setForm({ ...form, employee_name: e.target.value })
+            }
           />
+
           <input
             type="date"
             className="small-input"
             value={form.assigned_date}
-            onChange={e => setForm({ ...form, assigned_date: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, assigned_date: e.target.value })
+            }
           />
+
           <input
             type="date"
             className="small-input"
             value={form.returned_date}
-            onChange={e => setForm({ ...form, returned_date: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, returned_date: e.target.value })
+            }
           />
 
-          <button className="btn-primary" onClick={submit}>Add</button>
+          <button className="btn-primary" onClick={submit}>
+            Add
+          </button>
         </div>
       </div>
 
       <table className="table">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Laptop</th>
+            <th>Laptop Serial No</th>
             <th>Employee</th>
             <th>Assigned Date</th>
             <th>Returned Date</th>
             <th>Action</th>
           </tr>
         </thead>
+
         <tbody>
-          {list.map(a => (
-            <tr key={a.id}>
-              <td>{a.id}</td>
-              <td>{a.laptop_id}</td>
-              <td>{a.employee_id}</td>
-              <td>{a.assigned_date ?? "—"}</td>
-              <td>{a.returned_date ?? "—"}</td>
+          {list.map((a) => (
+            <tr key={a._id}>
+              <td>{a.laptop_id?.serial_no || "Laptop not found"}</td>
+              <td>{a.employee_id?.name || "Employee not found"}</td>
               <td>
-                <button className="btn-danger" onClick={() => remove(a.id)}>
+                {a.assigned_date
+                  ? new Date(a.assigned_date).toLocaleDateString()
+                  : "—"}
+              </td>
+              <td>
+                {a.returned_date
+                  ? new Date(a.returned_date).toLocaleDateString()
+                  : "—"}
+              </td>
+              <td>
+                <button
+                  className="btn-danger"
+                  onClick={() => remove(a._id)}
+                >
                   Delete
                 </button>
               </td>

@@ -1,36 +1,80 @@
+// routes/maintenance.js
+
 import express from "express";
-import db from "../db.js";
+import Maintenance from "../models/Maitenance.js";
+import Laptop from "../models/Laptop.js";
+import Vendor from "../models/Vendor.js";
 
 const router = express.Router();
 
-// Get all maintenance records
-router.get("/", (req, res) => {
-  db.query("SELECT * FROM maintenance", (err, results) => {
-    if (err) return res.status(500).json(err);
-    res.json(results);
-  });
+router.get("/", async (req, res) => {
+  try {
+    const maintenance = await Maintenance.find()
+      .populate("laptop_id", "serial_no model brand status")
+      .populate("vendor_id", "name");
+
+    res.json(maintenance);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Add new maintenance record
-router.post("/", (req, res) => {
-  const { laptop_id, vendor_id, issue_description, maintenance_date, status } = req.body;
+router.post("/", async (req, res) => {
+  try {
+    const {
+      serial_no,
+      vendor_name,
+      issue_description,
+      maintenance_date,
+      status,
+    } = req.body;
 
-  db.query(
-    "INSERT INTO maintenance (laptop_id, vendor_id, issue_description, maintenance_date, status) VALUES (?, ?, ?, ?, ?)",
-    [laptop_id, vendor_id, issue_description, maintenance_date, status],
-    (err) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Maintenance record added" });
+    const laptop = await Laptop.findOne({ serial_no });
+
+    if (!laptop) {
+      return res.status(404).json({
+        message: "Laptop not found",
+      });
     }
-  );
+
+    const vendor = await Vendor.findOne({ name: vendor_name });
+
+    if (!vendor) {
+      return res.status(404).json({
+        message: "Vendor not found",
+      });
+    }
+
+    const maintenance = await Maintenance.create({
+      laptop_id: laptop._id,
+      vendor_id: vendor._id,
+      issue_description,
+      maintenance_date,
+      status,
+    });
+
+    laptop.status = status;
+    await laptop.save();
+
+    res.json({
+      message: "Maintenance record added",
+      maintenance,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// Delete maintenance record
-router.delete("/:id", (req, res) => {
-  db.query("DELETE FROM maintenance WHERE id = ?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Maintenance entry deleted" });
-  });
+router.delete("/:id", async (req, res) => {
+  try {
+    await Maintenance.findByIdAndDelete(req.params.id);
+
+    res.json({
+      message: "Maintenance entry deleted",
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 export default router;

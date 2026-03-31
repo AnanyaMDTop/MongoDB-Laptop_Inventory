@@ -40,11 +40,10 @@ export default function Departments() {
       </div>
 
       <table className="table">
-        <thead><tr><th>ID</th><th>Name</th><th>Action</th></tr></thead>
+        <thead><tr><th>Name</th><th>Action</th></tr></thead>
         <tbody>
           {list.map(d=>(
             <tr key={d.id}>
-              <td>{d.id}</td>
               <td>{d.department_name}</td>
               <td><button className="btn-danger" onClick={()=>remove(d.id)}>Delete</button></td>
             </tr>

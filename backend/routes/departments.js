@@ -1,35 +1,36 @@
 import express from "express";
-import db from "../db.js";
+import Department from "../models/department.js";
+
 const router = express.Router();
 
-
-router.get("/", (req, res) => {
-db.query("SELECT * FROM departments", (err, results) => {
-if (err) return res.status(500).json(err);
-res.json(results);
-});
-});
-
-
-router.post("/", (req, res) => {
-const { department_name } = req.body;
-db.query(
-"INSERT INTO departments (department_name) VALUES (?)",
-[department_name],
-(err) => {
-if (err) return res.status(500).json(err);
-res.json({ message: "Department added" });
-}
-);
+router.get("/", async (req, res) => {
+  try {
+    const departments = await Department.find();
+    res.json(departments);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+router.post("/", async (req, res) => {
+  try {
+     const { department_name } = req.body;
 
-router.delete("/:id", (req, res) => {
-db.query("DELETE FROM departments WHERE id = ?", [req.params.id], (err) => {
-if (err) return res.status(500).json(err);
-res.json({ message: "Department deleted" });
-});
+    const department = await Department.create({ department_name });
+
+    res.json({ message: "Department added", department });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
+router.delete("/:id", async (req, res) => {
+  try {
+    await Department.findByIdAndDelete(req.params.id);
+    res.json({ message: "Department deleted" });
+  } catch (err) {
+      res.status(500).json({ error: err.message });
+  }
+});
 
 export default router;
